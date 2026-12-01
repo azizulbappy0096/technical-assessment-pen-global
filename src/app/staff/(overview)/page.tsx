@@ -6,12 +6,9 @@ import Link from "next/link";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Table, TableCell, TableHead } from "@/components/ui/table";
-import { requireRole } from "@/features/auth/access";
 import { getStaffDashboard } from "@/features/staff/dashboard/registry-overview";
 
 export default async function StaffPage() {
-  await requireRole("STAFF");
-
   const dashboard = await getStaffDashboard();
 
   return (
@@ -20,7 +17,7 @@ export default async function StaffPage() {
         title="Registry overview"
         detail={<LocalDateTime value={dashboard.now.toISOString()} dateOnly />}
         action={
-          <Link href="#" className={buttonVariants()}>
+          <Link href="/staff/students/new" className={buttonVariants()}>
             Enrol student
           </Link>
         }
@@ -53,7 +50,7 @@ export default async function StaffPage() {
       >
         <div className="px-5 py-4">
           <h2 id="overdue-heading" className="text-lg font-semibold">
-            <Link href="#" className="hover:underline">
+            <Link href="/staff/fees?status=Overdue" className="hover:underline">
               Overdue balances
             </Link>
           </h2>
@@ -80,7 +77,10 @@ export default async function StaffPage() {
                   <tr key={balance.id}>
                     <TableCell className="min-w-52">
                       <span className="block font-semibold">
-                        <Link className="underline" href={"#"}>
+                        <Link
+                          className="underline"
+                          href={"/staff/students/" + balance.id + "#tuition-fees"}
+                        >
                           {balance.name}
                         </Link>
                       </span>
@@ -98,7 +98,11 @@ export default async function StaffPage() {
                       <StatusBadge>Overdue</StatusBadge>
                     </TableCell>
                     <TableCell>
-                      <RecordAction href={"#"} name={balance.name} label="View ledger" />
+                      <RecordAction
+                        href={"/staff/students/" + balance.id + "#tuition-fees"}
+                        name={balance.name}
+                        label="View ledger"
+                      />
                     </TableCell>
                   </tr>
                 ))}

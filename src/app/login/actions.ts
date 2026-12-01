@@ -8,7 +8,7 @@ import { failure, type ActionResult } from "@/lib/action-result";
 import { auth } from "@/lib/auth";
 import { formatValidationError } from "@/lib/errors";
 
-import { loginContract, type LoginInput } from "./contracts";
+import { loginContract, type LoginInput } from "../../features/auth/contracts";
 
 // Use Better Auth's HTTP handler so sign-in also runs its rate limiter.
 async function authRequest(path: string, body: object) {
@@ -22,6 +22,7 @@ async function authRequest(path: string, body: object) {
       body: JSON.stringify(body),
     }),
   );
+
   const jar = await cookies();
   for (const header of response.headers.getSetCookie()) {
     for (const [key, value] of parseSetCookieHeader(header)) {
@@ -34,8 +35,10 @@ async function authRequest(path: string, body: object) {
 export async function signIn(values: LoginInput): Promise<ActionResult<never>> {
   const parsed = loginContract.safeParse(values);
   if (!parsed.success) return { data: null, error: formatValidationError(parsed.error) };
+
   const response = await authRequest("sign-in/email", parsed.data);
   if (response.status === 429) return failure("Too many attempts. Please wait a minute.");
+
   if ([400, 401, 403].includes(response.status)) return failure("Check your email and password.");
   if (!response.ok) throw new Error("Sign-in failed.");
   redirect("/");

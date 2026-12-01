@@ -6,7 +6,22 @@ const tones = {
   neutral: "bg-muted text-foreground",
 };
 
-const statusTones: Record<string, keyof typeof tones> = { Overdue: "danger", Open: "success" };
+const statusTones: Record<string, keyof typeof tones> = {
+  Overdue: "danger",
+  Open: "success",
+  Enrolled: "success",
+  Deferred: "warning",
+  Completed: "success",
+  Outstanding: "warning",
+  Late: "warning",
+  Fail: "danger",
+  Published: "success",
+  Submitted: "success",
+  Paid: "success",
+  "On time": "success",
+  Distinction: "success",
+  "Submitted late": "warning",
+};
 
 export function StatusBadge({ children }: { children: string }) {
   const label = /^[A-Z]+$/.test(children)

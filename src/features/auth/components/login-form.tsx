@@ -10,7 +10,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { showFormErrors } from "@/lib/errors";
 
-import { signIn } from "../actions";
+import { signIn } from "@/app/login/actions";
 import { loginContract, type LoginInput } from "../contracts";
 
 export function LoginForm() {

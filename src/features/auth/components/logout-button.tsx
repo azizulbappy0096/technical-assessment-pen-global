@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
-import { signOut } from "../actions";
+import { signOut } from "../../../app/login/actions";
 
 export function LogoutButton() {
   const [, formAction, isPending] = useActionState(signOut, null);
