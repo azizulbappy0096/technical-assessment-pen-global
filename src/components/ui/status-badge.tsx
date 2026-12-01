@@ -21,6 +21,9 @@ const statusTones: Record<string, keyof typeof tones> = {
   "On time": "success",
   Distinction: "success",
   "Submitted late": "warning",
+  "Past deadline": "warning",
+  Pass: "success",
+  Merit: "accent",
 };
 
 export function StatusBadge({ children }: { children: string }) {
