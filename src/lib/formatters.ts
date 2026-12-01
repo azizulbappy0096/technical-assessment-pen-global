@@ -9,6 +9,12 @@ const deadlineFields = new Intl.DateTimeFormat("sv-SE", {
   minute: "2-digit",
   hourCycle: "h23",
 });
+const calendarDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const currency = new Intl.NumberFormat("en-BD", {
+  style: "currency",
+  currency: "BDT",
+  currencyDisplay: "code",
+});
 
 export function formatDeadlineFields(deadline: Date) {
   const local = deadlineFields.format(deadline);
@@ -18,4 +24,12 @@ export function formatDeadlineFields(deadline: Date) {
 export function registryToday(now = new Date()) {
   const { deadlineDate } = formatDeadlineFields(now);
   return new Date(deadlineDate + "T00:00:00Z");
+}
+
+export function formatCurrency(value: number | string | { toNumber(): number }) {
+  return currency.format(typeof value === "object" ? value.toNumber() : Number(value));
+}
+
+export function formatCalendarDate(date: Date) {
+  return calendarDate.format(date);
 }
