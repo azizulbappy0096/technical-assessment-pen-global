@@ -6,3 +6,256 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  STAFF
+  STUDENT
+}
+
+enum EnrolmentStatus {
+  ENROLLED
+  DEFERRED
+  WITHDRAWN
+  COMPLETED
+}
+
+enum SubmissionFileType {
+  PDF
+  DOCX
+}
+
+model User {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  role          Role     @default(STUDENT)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  accounts         Account[]
+  sessions         Session[]
+  student          Student?
+  publishedResults Student[]    @relation("ResultsPublisher")
+  recordedPayments Payment[]    @relation("PaymentRecorder")
+  assessments      Assessment[] @relation("AssessmentCreator")
+  grades           Grade[]      @relation("GradeMarker")
+}
+
+model Account {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Verification {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+model RateLimit {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@index([lastRequest])
+}
+
+model Programme {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code       String   @unique
+  name       String
+  defaultFee Decimal  @db.Decimal(12, 2)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  students Student[]
+  modules  Module[]
+}
+
+model AcademicYear {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  label     String   @unique
+  startsOn  DateTime @db.Date
+  endsOn    DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  students    Student[]
+  assessments Assessment[]
+}
+
+model Student {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String          @unique @db.Uuid
+  studentNumber        String          @unique @default(dbgenerated("next_student_number()"))
+  dateOfBirth          DateTime        @db.Date
+  programmeId          String          @db.Uuid
+  academicYearId       String          @db.Uuid
+  status               EnrolmentStatus @default(ENROLLED)
+  resultsPublishedAt   DateTime?       @db.Timestamptz(3)
+  resultsPublishedById String?         @db.Uuid
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user               User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  programme          Programme    @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  resultsPublishedBy User?        @relation("ResultsPublisher", fields: [resultsPublishedById], references: [id], onDelete: Restrict)
+  fee                StudentFee?
+  submissions        Submission[]
+  grades             Grade[]
+
+  @@index([programmeId, status])
+  @@index([status])
+  @@index([academicYearId])
+  @@index([resultsPublishedById])
+}
+
+model StudentFee {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId String   @unique @db.Uuid
+  amount    Decimal  @db.Decimal(12, 2)
+  dueDate   DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([dueDate])
+}
+
+model Payment {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentFeeId String   @db.Uuid
+  amount       Decimal  @db.Decimal(12, 2)
+  paidOn       DateTime @db.Date
+  reference    String   @unique
+  recordedById String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Restrict)
+  recordedBy User       @relation("PaymentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([studentFeeId, paidOn])
+  @@index([recordedById])
+}
+
+model Module {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  programmeId String   @db.Uuid
+  code        String
+  title       String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  programme   Programme    @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  assessments Assessment[]
+
+  @@unique([programmeId, code])
+}
+
+model Assessment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId       String   @db.Uuid
+  academicYearId String   @db.Uuid
+  title          String
+  deadline       DateTime @db.Timestamptz(3)
+  closedAt       DateTime? @db.Timestamptz(3)
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  module       Module       @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("AssessmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  submissions  Submission[]
+  grades       Grade[]
+
+  @@index([moduleId, academicYearId])
+  @@index([academicYearId])
+  @@index([deadline])
+  @@index([createdById])
+}
+
+model Submission {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId        String             @db.Uuid
+  assessmentId     String             @db.Uuid
+  storageKey       String             @unique
+  originalFilename String
+  fileType         SubmissionFileType
+  fileSize         Int
+  firstSubmittedAt DateTime           @default(now()) @db.Timestamptz(3)
+  lastSubmittedAt  DateTime           @default(now()) @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
+
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, assessmentId])
+  @@index([assessmentId])
+}
+
+model Grade {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @db.Uuid
+  assessmentId String   @db.Uuid
+  mark         Decimal  @db.Decimal(5, 2)
+  gradedById   String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  gradedBy   User       @relation("GradeMarker", fields: [gradedById], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, assessmentId])
+  @@index([assessmentId])
+  @@index([gradedById])
+}
