@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.agents
+.env*
+tmp
+source-brief
+src/generated
+*.tsbuildinfo
+npm-debug.log*
+
+uploads

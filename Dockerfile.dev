@@ -1,0 +1,14 @@
+FROM node:24.22.1-bookworm-slim
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* && chown node:node /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json .npmrc ./
+RUN mkdir -p uploads && npm ci
+
+COPY --chown=node:node . .
+
+RUN npm run db:generate
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
