@@ -37,10 +37,7 @@ export async function getStaffStudents(filters: StudentFilters) {
     ...(filters.status && { status: filters.status }),
   };
 
-  const [total, programmes] = await Promise.all([
-    db.student.count({ where }),
-    db.programme.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true } }),
-  ]);
+  const total = await db.student.count({ where });
 
   const offset = pageOffset(filters.page, total, STUDENTS_PER_PAGE);
 
@@ -58,36 +55,25 @@ export async function getStaffStudents(filters: StudentFilters) {
       academicYear: { select: { label: true } },
     },
   });
-  return {
-    students: { items: students, paging: { limit: STUDENTS_PER_PAGE, offset, total } },
-    programmes,
-  };
+  return { items: students, paging: { limit: STUDENTS_PER_PAGE, offset, total } };
 }
 
 export async function getStudentRecord(id: string) {
-  const [student, programmes, years] = await Promise.all([
-    db.student.findUnique({
-      where: { id },
-      include: {
-        user: { select: { name: true, email: true } },
-        programme: { select: { name: true } },
-        academicYear: { select: { label: true } },
-        fee: { include: { payments: { orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] } } },
-        grades: {
-          where: currentGradeWhere(id),
-          include: { assessment: { include: { module: true } } },
-          orderBy: { assessment: { title: "asc" } },
-        },
-        submissions: { select: { assessmentId: true, firstSubmittedAt: true } },
+  const student = await db.student.findUnique({
+    where: { id },
+    include: {
+      user: { select: { name: true, email: true } },
+      programme: { select: { name: true } },
+      academicYear: { select: { label: true } },
+      fee: { include: { payments: { orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] } } },
+      grades: {
+        where: currentGradeWhere(id),
+        include: { assessment: { include: { module: true } } },
+        orderBy: { assessment: { title: "asc" } },
       },
-    }),
-    db.programme.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    db.academicYear.findMany({ select: { id: true, label: true }, orderBy: { startsOn: "desc" } }),
-  ]);
+      submissions: { select: { assessmentId: true, firstSubmittedAt: true } },
+    },
+  });
 
   if (!student) return null;
   const paid =
@@ -96,13 +82,7 @@ export async function getStudentRecord(id: string) {
       new Prisma.Decimal(0),
     ) ?? new Prisma.Decimal(0);
 
-  return {
-    student,
-    programmes,
-    years,
-    paid,
-    outstanding: student.fee?.amount.minus(paid) ?? new Prisma.Decimal(0),
-  };
+  return { student, paid, outstanding: student.fee?.amount.minus(paid) ?? new Prisma.Decimal(0) };
 }
 
 export async function updateDetails(
@@ -111,7 +91,6 @@ export async function updateDetails(
 ): Promise<ActionResult<{ id: string }>> {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Student" WHERE id = ${id}::uuid FOR UPDATE`;
-
     const [student, programme, year] = await Promise.all([
       tx.student.findUnique({
         where: { id },

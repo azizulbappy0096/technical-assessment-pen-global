@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FilterSkeleton } from "@/components/ui/skeleton/layout";
 import { TableSkeleton } from "@/components/ui/skeleton/table-skeleton";
 

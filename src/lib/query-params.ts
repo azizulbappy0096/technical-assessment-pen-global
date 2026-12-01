@@ -34,3 +34,15 @@ export function pageOffset(page: number, total: number, limit: number) {
   const last = Math.max(1, Math.ceil(total / limit));
   return (Math.min(Math.max(1, page), last) - 1) * limit;
 }
+
+export function readLookupParams(params: URLSearchParams) {
+  const q = (params.get("q") ?? "").trim();
+  const limit = Number(params.get("limit") ?? "20");
+  const offset = Number(params.get("offset") ?? "0");
+
+  if (isNaN(limit) || limit < 1 || limit > 50 || isNaN(offset) || q.length > 100) {
+    return null;
+  }
+
+  return { q, limit, offset };
+}

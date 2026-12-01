@@ -9,24 +9,6 @@ import { db } from "@/lib/db";
 
 import type { EnrolmentInput } from "./contracts";
 
-export async function getEnrolmentOptions() {
-  const [programmes, years] = await Promise.all([
-    db.programme.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, code: true, defaultFee: true },
-    }),
-    db.academicYear.findMany({ orderBy: { startsOn: "desc" }, select: { id: true, label: true } }),
-  ]);
-  return {
-    programmes: programmes.map((programme) => ({
-      ...programme,
-      defaultFee: programme.defaultFee.toString(),
-    })),
-    years,
-  };
-}
-
 export async function createEnrolment(
   input: EnrolmentInput,
 ): Promise<ActionResult<{ studentNumber: string; email: string }>> {

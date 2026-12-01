@@ -33,3 +33,7 @@ export function formatCurrency(value: number | string | { toNumber(): number }) 
 export function formatCalendarDate(date: Date) {
   return calendarDate.format(date);
 }
+
+export function parseRegistryDeadline(date: string, time: string) {
+  return new Date(date + "T" + time + ":00+06:00");
+}

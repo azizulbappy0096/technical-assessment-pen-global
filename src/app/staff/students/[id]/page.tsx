@@ -24,7 +24,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   const record = await getStudentRecord(id);
   if (!record) notFound();
 
-  const { student, programmes, years, paid, outstanding } = record;
+  const { student, paid, outstanding } = record;
 
   const grades = student.grades;
   const average = grades.length
@@ -48,8 +48,8 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
       academicYearId: student.academicYearId,
       status: student.status,
     },
-    programmes,
-    years,
+    programmeLabel: student.programme.name,
+    yearLabel: student.academicYear.label,
     fee: student.fee
       ? {
           amount: student.fee.amount.toFixed(2),

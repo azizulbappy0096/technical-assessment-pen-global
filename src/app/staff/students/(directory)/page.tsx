@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeading, RecordAction } from "@/components/ui/registry";
 import Link from "next/link";
@@ -26,7 +27,12 @@ export default async function StaffStudentsPage({
   const programme = rawProgramme.slice(0, 40);
   const status = statuses.find((status) => status === rawStatus) ?? "";
 
-  const directory = await getStaffStudents({ search, programme, status, page });
+  const [directory, selected] = await Promise.all([
+    getStaffStudents({ search, programme, status, page }),
+    programme
+      ? db.programme.findUnique({ where: { code: programme }, select: { name: true } })
+      : null,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -48,10 +54,8 @@ export default async function StaffStudentsPage({
             {
               name: "programme",
               label: "All programmes",
-              options: directory.programmes.map((programme) => ({
-                value: programme.code,
-                label: programme.name,
-              })),
+              endpoint: "/api/programmes?use=filter",
+              selectedLabel: selected?.name,
             },
             {
               name: "status",
@@ -64,7 +68,7 @@ export default async function StaffStudentsPage({
           ]}
         />
 
-        {directory.students.items.length ? (
+        {directory.items.length ? (
           <>
             <div className="hidden overflow-x-auto md:block">
               <Table>
@@ -81,7 +85,7 @@ export default async function StaffStudentsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {directory.students.items.map((student) => (
+                  {directory.items.map((student) => (
                     <tr key={student.id}>
                       <TableCell>
                         <span className="block font-semibold">
@@ -109,7 +113,7 @@ export default async function StaffStudentsPage({
               </Table>
             </div>
             <ul className="md:hidden">
-              {directory.students.items.map((student) => (
+              {directory.items.map((student) => (
                 <li
                   key={student.id}
                   className="flex items-start justify-between gap-3 border-t px-4 py-4 text-sm"
@@ -132,7 +136,7 @@ export default async function StaffStudentsPage({
               ))}
             </ul>
             <Pagination
-              {...directory.students.paging}
+              {...directory.paging}
               itemName="students"
               pathname="/staff/students"
               filters={{ search, programme, status }}

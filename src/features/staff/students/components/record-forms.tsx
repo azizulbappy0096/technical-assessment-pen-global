@@ -16,6 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { showFormErrors } from "@/lib/errors";
 
@@ -45,8 +46,8 @@ type Options = {
   studentNumber: string;
   name: string;
   details: DetailsInput;
-  programmes: { id: string; name: string }[];
-  years: { id: string; label: string }[];
+  programmeLabel: string;
+  yearLabel: string;
   fee: FeeInput | null;
   paid: string;
   outstanding: string;
@@ -54,11 +55,12 @@ type Options = {
   hasGrades: boolean;
 };
 
-export function DetailsDialog({ id, details, programmes, years }: Options) {
+export function DetailsDialog({ id, details, programmeLabel, yearLabel }: Options) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const {
     register,
+    setValue,
     handleSubmit,
     setError,
     reset,
@@ -107,32 +109,30 @@ export function DetailsDialog({ id, details, programmes, years }: Options) {
           </label>
           <label className={fieldClass}>
             Programme
-            <Select
-              className="w-full"
-              {...register("programmeId")}
-              aria-invalid={!!errors.programmeId}
-            >
-              {programmes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
+            <SearchableSelect
+              id="programmeId"
+              label="Programme"
+              endpoint="/api/programmes?use=placement"
+              initial={{ value: details.programmeId, label: programmeLabel }}
+              invalid={!!errors.programmeId}
+              onChange={(item) => {
+                setValue("programmeId", item?.value ?? "", { shouldValidate: true });
+              }}
+            />
             <FormError message={errors.programmeId?.message} />
           </label>
           <label className={fieldClass}>
             Academic year
-            <Select
-              className="w-full"
-              {...register("academicYearId")}
-              aria-invalid={!!errors.academicYearId}
-            >
-              {years.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </Select>
+            <SearchableSelect
+              id="academicYearId"
+              label="Academic year"
+              endpoint="/api/academic-years"
+              initial={{ value: details.academicYearId, label: yearLabel }}
+              invalid={!!errors.academicYearId}
+              onChange={(item) => {
+                setValue("academicYearId", item?.value ?? "", { shouldValidate: true });
+              }}
+            />
             <FormError message={errors.academicYearId?.message} />
           </label>
           <label className={fieldClass}>

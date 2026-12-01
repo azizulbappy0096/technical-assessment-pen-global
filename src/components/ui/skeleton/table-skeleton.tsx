@@ -1,4 +1,4 @@
-import { Skeleton } from "./skeleton";
+import { Skeleton } from ".";
 import { Table, TableCell, TableHead } from "@/components/ui/table";
 
 export function TableSkeleton({

@@ -18,12 +18,9 @@ import { showFormErrors } from "@/lib/errors";
 
 import { enrolmentContract, type EnrolmentInput } from "../contracts";
 
-type Options = {
-  programmes: { id: string; name: string; code: string; defaultFee: string }[];
-  years: { id: string; label: string }[];
-};
+type Options = { year: { id: string; label: string } | null };
 
-export function EnrolmentForm({ programmes, years }: Options) {
+export function EnrolmentForm({ year }: Options) {
   const [credentials, setCredentials] = useState<
     NonNullable<EnrolmentState["data"]> & { password: string }
   >();
@@ -41,15 +38,16 @@ export function EnrolmentForm({ programmes, years }: Options) {
       email: "",
       dateOfBirth: "",
       programmeId: "",
-      academicYearId: years[0]?.id ?? "",
+      academicYearId: year?.id ?? "",
       status: "ENROLLED",
       dueDate: "",
       password: "",
     },
   });
   const programmeId = useWatch({ control, name: "programmeId" });
-  const fee = programmes.find((programme) => programme.id === programmeId)?.defaultFee;
+  const [fee, setFee] = useState<string>();
 
+  const academicYearId = useWatch({ control, name: "academicYearId" });
   const [isSubmitting, startTransition] = useTransition();
 
   async function submit(values: EnrolmentInput) {
@@ -156,12 +154,14 @@ export function EnrolmentForm({ programmes, years }: Options) {
             <FieldLabel htmlFor="programmeId">Programme</FieldLabel>
             <SearchableSelect
               id="programmeId"
-              label="Search programme"
-              choices={programmes.map((programme) => ({
-                value: programme.id,
-                label: programme.name + " · " + programme.code,
-              }))}
-              onChange={(value) => setValue("programmeId", value, { shouldValidate: true })}
+              label="Programme"
+              endpoint="/api/programmes?use=enrolment"
+              invalid={!!errors.programmeId}
+              describedBy={errors.programmeId ? "programmeId-error" : undefined}
+              onChange={(item) => {
+                setValue("programmeId", item?.value ?? "", { shouldValidate: true });
+                setFee(item?.defaultFee);
+              }}
             />
             {errors.programmeId && (
               <FieldError id="programmeId-error" errors={[errors.programmeId]} />
@@ -169,20 +169,17 @@ export function EnrolmentForm({ programmes, years }: Options) {
           </Field>
           <Field data-invalid={!!errors.academicYearId} className="gap-1.5">
             <FieldLabel htmlFor="academicYearId">Academic year</FieldLabel>
-            <Select
-              {...register("academicYearId")}
+            <SearchableSelect
               id="academicYearId"
-              className="w-full"
-              aria-invalid={!!errors.academicYearId}
-              aria-describedby={errors.academicYearId ? "academicYearId-error" : undefined}
-            >
-              <option value="">Select academic year</option>
-              {years.map((year) => (
-                <option key={year.id} value={year.id}>
-                  {year.label}
-                </option>
-              ))}
-            </Select>
+              label="Academic year"
+              endpoint="/api/academic-years"
+              initial={year && { value: year.id, label: year.label }}
+              invalid={!!errors.academicYearId}
+              describedBy={errors.academicYearId ? "academicYearId-error" : undefined}
+              onChange={(item) => {
+                setValue("academicYearId", item?.value ?? "", { shouldValidate: true });
+              }}
+            />
             {errors.academicYearId && (
               <FieldError id="academicYearId-error" errors={[errors.academicYearId]} />
             )}
@@ -243,11 +240,7 @@ export function EnrolmentForm({ programmes, years }: Options) {
             >
               Cancel
             </Link>
-            <Button
-              type="submit"
-              disabled={isSubmitting || !programmes.length || !years.length}
-              className="min-h-11 px-4"
-            >
+            <Button type="submit" disabled={isSubmitting} className="min-h-11 px-4">
               {isSubmitting ? "Enrolling…" : "Enrol student"}
             </Button>
           </div>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Skeleton } from "./skeleton";
+import { Skeleton } from ".";
 import { TableSkeleton } from "./table-skeleton";
 
 export function LoadingPage({ label, children }: { label: string; children: ReactNode }) {

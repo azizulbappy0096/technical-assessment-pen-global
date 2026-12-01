@@ -1,10 +1,12 @@
 import Link from "next/link";
-
 import { EnrolmentForm } from "@/features/staff/students/components/enrolment-form";
-import { getEnrolmentOptions } from "@/features/staff/students/enrolment";
+import { db } from "@/lib/db";
 
 export default async function NewStudentPage() {
-  const options = await getEnrolmentOptions();
+  const year = await db.academicYear.findFirst({
+    orderBy: [{ startsOn: "desc" }, { id: "asc" }],
+    select: { id: true, label: true },
+  });
 
   return (
     <div className="space-y-6">
@@ -21,7 +23,7 @@ export default async function NewStudentPage() {
         </p>
         <div aria-hidden="true" className="mt-5 h-0.5 w-11 bg-ring" />
       </header>
-      <EnrolmentForm {...options} />
+      <EnrolmentForm year={year} />
     </div>
   );
 }
