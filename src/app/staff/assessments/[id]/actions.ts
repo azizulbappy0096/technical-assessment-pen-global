@@ -16,12 +16,15 @@ function refresh() {
   revalidatePath("/student", "layout");
 }
 
-export async function changeAssessment(id: string, change: "close" | "delete" | AssessmentInput) {
+export async function changeAssessment(
+  id: string,
+  change: "close" | "delete" | "open" | AssessmentInput,
+) {
   await requireRole("STAFF");
   if (!isUuid(id)) return failure("Invalid assessment.");
 
   const parsed = z
-    .union([z.literal("close"), z.literal("delete"), assessmentContract])
+    .union([z.literal("close"), z.literal("delete"), z.literal("open"), assessmentContract])
     .safeParse(change);
   if (!parsed.success) return { data: null, error: formatValidationError(parsed.error) };
 

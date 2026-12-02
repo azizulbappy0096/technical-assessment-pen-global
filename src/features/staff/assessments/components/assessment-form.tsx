@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { saveAssessment } from "@/app/staff/assessments/new/actions";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -39,8 +39,6 @@ export function AssessmentForm({ year }: Options) {
     },
   });
 
-  const moduleId = useWatch({ control, name: "moduleId" });
-  const academicYearId = useWatch({ control, name: "academicYearId" });
   const [isSubmitting, startTransition] = useTransition();
 
   async function submit(values: AssessmentInput) {

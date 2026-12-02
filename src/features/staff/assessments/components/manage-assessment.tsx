@@ -31,7 +31,7 @@ export function ManageAssessment({
   moduleLabel: string;
   yearLabel: string;
 }) {
-  const [mode, setMode] = useState<"edit" | "close" | "delete">("edit");
+  const [mode, setMode] = useState<"edit" | "close" | "delete" | "open">("edit");
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -50,8 +50,10 @@ export function ManageAssessment({
     edit: "Edit assessment",
     close: "Close submissions",
     delete: "Delete assessment",
+    open: "Open assessment",
   };
-  function save(change: AssessmentInput | "delete" | "close") {
+
+  function save(change: AssessmentInput | "delete" | "close" | "open") {
     startTransition(async () => {
       const result = await changeAssessment(id, change);
       if (result.error) showFormErrors(result.error, setError);
@@ -71,20 +73,22 @@ export function ManageAssessment({
               className="min-w-48 rounded-md border bg-popover p-1 text-sm shadow-lg"
               finalFocus={() => !open}
             >
-              {(["edit", "close", "delete"] as const).map((value) => (
-                <Menu.Item
-                  key={value}
-                  disabled={(value === "delete" && locked) || (value === "close" && closed)}
-                  className="cursor-pointer rounded px-3 py-2 outline-none data-highlighted:bg-muted data-disabled:opacity-50"
-                  onClick={() => {
-                    reset(defaults);
-                    setMode(value);
-                    setOpen(true);
-                  }}
-                >
-                  {titles[value]}
-                </Menu.Item>
-              ))}
+              {(["edit", closed ? "open" : "close", "delete"] as const)
+                .filter(Boolean)
+                .map((value) => (
+                  <Menu.Item
+                    key={value}
+                    disabled={(value === "delete" && locked) || (value === "close" && closed)}
+                    className="cursor-pointer rounded px-3 py-2 outline-none data-highlighted:bg-muted data-disabled:opacity-50"
+                    onClick={() => {
+                      reset(defaults);
+                      setMode(value);
+                      setOpen(true);
+                    }}
+                  >
+                    {titles[value]}
+                  </Menu.Item>
+                ))}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
@@ -134,15 +138,16 @@ export function ManageAssessment({
                     }}
                   />
                 </label>
-                <label>
-                  Deadline date (Registry time, Asia/Dhaka)
-                  <Input type="date" required {...register("deadlineDate")} />
-                </label>
-                <label>
-                  Deadline time
-                  <Input type="time" required {...register("deadlineTime")} />
-                </label>
               </fieldset>
+              <label>
+                Deadline date &#40;Registry time, Asia/Dhaka&#41;
+                <Input type="date" required {...register("deadlineDate")} />
+              </label>
+              <label>
+                Deadline time
+                <Input type="time" required {...register("deadlineTime")} />
+              </label>
+
               {locked && <p>Existing academic work locks the module, year and deadline.</p>}
               <Button type="submit" disabled={pending}>
                 Save changes
@@ -150,11 +155,16 @@ export function ManageAssessment({
             </form>
           ) : (
             <>
-              <Alert role="note" variant={mode === "close" ? "warning" : "destructive"}>
+              <Alert
+                role="note"
+                variant={mode === "close" ? "warning" : mode === "open" ? "default" : "destructive"}
+              >
                 <AlertDescription>
                   {mode === "close"
                     ? "Students will no longer be able to upload or replace files. Existing work is retained."
-                    : "Permanently delete this assessment? It has no submissions or grades."}
+                    : mode === "open"
+                      ? "Open this assessment for student submissions."
+                      : "Permanently delete this assessment? It has no submissions or grades."}
                 </AlertDescription>
               </Alert>
               <div className="flex justify-end gap-2">
@@ -163,7 +173,7 @@ export function ManageAssessment({
                 </Button>
                 <Button
                   disabled={pending}
-                  variant={mode === "close" ? "default" : "destructive"}
+                  variant={mode === "close" || mode === "open" ? "default" : "destructive"}
                   onClick={() => save(mode)}
                 >
                   {titles[mode]}

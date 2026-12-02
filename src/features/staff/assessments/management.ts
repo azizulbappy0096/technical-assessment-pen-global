@@ -141,7 +141,7 @@ async function lockAssessment(tx: Prisma.TransactionClient, id: string) {
 
 export async function manageAssessment(
   id: string,
-  change: "close" | "delete" | AssessmentInput,
+  change: "close" | "delete" | "open" | AssessmentInput,
 ): Promise<ActionResult<{ id: string }>> {
   return db.$transaction(async (tx) => {
     const item = await lockAssessment(tx, id);
@@ -153,15 +153,14 @@ export async function manageAssessment(
     } else if (change === "delete") {
       if (hasWork) return failure("An assessment with grades or submissions must be retained.");
       await tx.assessment.delete({ where: { id } });
+    } else if (change === "open") {
+      if (item.closedAt) await tx.assessment.update({ where: { id }, data: { closedAt: null } });
     } else {
       const deadline = parseRegistryDeadline(change.deadlineDate, change.deadlineTime);
-      const sameMinute =
-        Math.floor(item.deadline.getTime() / 60000) === Math.floor(deadline.getTime() / 60000);
+
       if (
         hasWork &&
-        (!sameMinute ||
-          change.moduleId !== item.moduleId ||
-          change.academicYearId !== item.academicYearId)
+        (change.moduleId !== item.moduleId || change.academicYearId !== item.academicYearId)
       )
         return failure("Only the title can change once academic work exists.");
       if (!hasWork) {
@@ -175,7 +174,7 @@ export async function manageAssessment(
         where: { id },
         data: {
           title: change.title,
-          deadline: sameMinute ? item.deadline : deadline,
+          deadline: deadline,
           moduleId: change.moduleId,
           academicYearId: change.academicYearId,
         },
