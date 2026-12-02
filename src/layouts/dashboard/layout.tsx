@@ -1,5 +1,4 @@
 import { registryToday } from "@/lib/formatters";
-import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
 
 import BrandLogo from "@/components/brand/logo";

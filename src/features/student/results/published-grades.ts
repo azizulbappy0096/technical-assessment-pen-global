@@ -1,6 +1,5 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
 import { assessmentSearch } from "@/features/student/assessments/student-assessments";
 import { pageOffset } from "@/lib/query-params";
 import { db } from "@/lib/db";

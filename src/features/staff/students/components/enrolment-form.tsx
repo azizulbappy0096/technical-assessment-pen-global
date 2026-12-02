@@ -4,7 +4,7 @@ import { formatCurrency } from "@/lib/formatters";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { enrolStudent, type EnrolmentState } from "@/app/staff/students/new/actions";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -27,7 +27,6 @@ export function EnrolmentForm({ year }: Options) {
   const {
     register,
     handleSubmit,
-    control,
     setValue,
     setError,
     formState: { errors },
@@ -44,10 +43,9 @@ export function EnrolmentForm({ year }: Options) {
       password: "",
     },
   });
-  const programmeId = useWatch({ control, name: "programmeId" });
+
   const [fee, setFee] = useState<string>();
 
-  const academicYearId = useWatch({ control, name: "academicYearId" });
   const [isSubmitting, startTransition] = useTransition();
 
   async function submit(values: EnrolmentInput) {

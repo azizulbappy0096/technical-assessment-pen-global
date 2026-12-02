@@ -24,7 +24,6 @@ export function AssessmentForm({ year }: Options) {
   const {
     register,
     setValue,
-    control,
     handleSubmit,
     setError,
     formState: { errors },
