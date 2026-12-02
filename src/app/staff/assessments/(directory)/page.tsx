@@ -99,7 +99,7 @@ export default async function StaffAssessmentsPage({
             <ul className="md:hidden">
               {directory.items.map((item) => (
                 <li key={item.id} className="space-y-1 border-t px-4 py-4 text-sm">
-                  <p className="font-semibold">
+                  <p className="font-semibold space-x-2">
                     <Link className="hover:underline" href={"/staff/assessments/" + item.id}>
                       {item.title}
                     </Link>

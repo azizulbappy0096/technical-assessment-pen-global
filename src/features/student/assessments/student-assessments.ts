@@ -95,7 +95,7 @@ export async function getStudentAssessmentDirectory(search: string, page: number
     where,
     skip: offset,
     take: limit,
-    orderBy: [{ deadline: "desc" }, { id: "asc" }],
+    orderBy: [{ deadline: "asc" }, { id: "desc" }],
     select: {
       id: true,
       title: true,

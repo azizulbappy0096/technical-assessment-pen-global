@@ -32,7 +32,7 @@ export async function getStaffAssessments(filters: AssessmentFilters) {
 
   const assessments = await db.assessment.findMany({
     where,
-    orderBy: [{ deadline: "desc" }, { id: "asc" }],
+    orderBy: [{ deadline: "asc" }, { id: "desc" }],
     skip: offset,
     take: ASSESSMENTS_PER_PAGE,
     select: {

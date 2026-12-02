@@ -6,6 +6,7 @@ import BrandLogo from "@/components/brand/logo";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { DashboardNavigation } from "@/layouts/dashboard/navigation";
 import { db } from "@/lib/db";
+import { MobileMenu } from "./mobile-menu";
 
 type DashboardLayoutProps = {
   children: ReactNode;
@@ -77,16 +78,10 @@ export async function DashboardLayout({
         <header className="border-b bg-background px-4 text-sidebar-foreground sm:px-7 lg:px-10">
           <div className="relative flex min-h-16 items-center justify-between gap-4 lg:hidden">
             <BrandLogo href="/" subtitle="Student Registry" />
-            <details className="shrink-0">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                <Menu aria-hidden="true" className="size-4" />
-                Menu
-              </summary>
-              <div className="absolute inset-x-0 top-full z-10 max-h-[calc(100svh-4rem)] space-y-4 overflow-y-auto rounded-b-lg border bg-sidebar p-3 shadow-md">
-                {navigation}
-                {accountDetails}
-              </div>
-            </details>
+            <MobileMenu>
+              {navigation}
+              {accountDetails}
+            </MobileMenu>
           </div>
           <div className="hidden min-h-16 items-center justify-between gap-4 text-sm text-muted-foreground lg:flex">
             <p>{title}</p>
